@@ -2,11 +2,17 @@ using UnityEngine;
 
 public class LevelGoal : MonoBehaviour
 {
+    public AudioClip victorySound;
     bool reached;
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player")) reached = true;
+        if (!other.CompareTag("Player") || reached) return;
+
+        reached = true;
+
+        if (victorySound != null)
+            AudioSource.PlayClipAtPoint(victorySound, transform.position);
     }
 
     void OnGUI()
