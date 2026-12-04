@@ -20,17 +20,35 @@ El cristal del bastón de Elowen cambia de color según el hechizo activo:
 2. **Zona central:** puzzles que combinan los hechizos.
 3. **Biblioteca:** puzzle final y el grimorio que cierra el nivel.
 
+## Estado del proyecto
+
+Primera entrega (avance):
+
+- Menú principal con botón Jugar.
+- Personaje con movimiento (WASD), correr (Shift), salto (Espacio) y cámara en tercera persona.
+- Zona 1 del nivel con río, zona de reaparición y meta.
+- Hechizo de hielo: se recoge un cristal y se crea un puente de hielo sobre el río.
+- Audio inicial: música ambiente y efectos.
+
+Pendiente para la entrega final:
+
+- Hechizos de plantas y luz, y las zonas 2 y 3 del nivel.
+- Menú de pausa, pantalla de victoria y derrota.
+- Modelo final de Elowen (ahora se usa un personaje provisional).
+- Audio completo.
+
 ## Controles
 
 - WASD: moverse
+- Shift: correr
 - Espacio: saltar
-- Q: cambiar de hechizo
-- Clic izquierdo: lanzar hechizo
-
-## Estado del proyecto
-
-Primera entrega en desarrollo.
+- Mouse: mover la cámara
+- Clic izquierdo: lanzar el hechizo (cerca del río, con el cristal recogido)
+- Esc: liberar el cursor
 
 ## Créditos
 
-(Aquí irán los assets, sonidos y herramientas usadas, con autor y enlace.)
+- Personaje provisional y animaciones: Mixamo (Adobe).
+- Música: generada con Suno (plan gratuito, uso no comercial).
+- Efectos de sonido: generados con Suno (plan gratuito, uso no comercial).
+- Código del juego: Deysi Rivas Varela.
