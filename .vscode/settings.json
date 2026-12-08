@@ -1,0 +1,4 @@
+{
+    "dotnet.defaultSolution": "ElowenTemp.sln",
+    "dotnet.preferCSharpExtension": true
+}

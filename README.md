@@ -34,7 +34,7 @@ Pendiente para la entrega final:
 
 - Hechizos de plantas y luz, y las zonas 2 y 3 del nivel.
 - Menú de pausa, pantalla de victoria y derrota.
-- Modelo final de Elowen (ahora se usa un personaje provisional).
+- Validar y pulir el modelo 3D animado de Elowen, integrado en SampleScene con sus texturas.
 - Audio completo.
 
 ## Controles
