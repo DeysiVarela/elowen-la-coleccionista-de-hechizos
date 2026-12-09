@@ -34,8 +34,7 @@ public class IceBridgeZone : MonoBehaviour
             bridge.SetActive(true);
 
             if (iceEffect != null) iceEffect.Play();
-            if (castSound != null)
-                AudioSource.PlayClipAtPoint(castSound, transform.position);
+            SpellAudioController.ReproducirHechizo(SpellType.Ice, castSound);
         }
     }
 }

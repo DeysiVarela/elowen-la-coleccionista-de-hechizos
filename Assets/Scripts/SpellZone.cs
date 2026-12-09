@@ -36,8 +36,7 @@ public class SpellZone : MonoBehaviour
             used = true;
 
             if (effect != null) effect.Play();
-            if (castSound != null)
-                AudioSource.PlayClipAtPoint(castSound, transform.position);
+            SpellAudioController.ReproducirHechizo(requiredSpell, castSound);
 
             foreach (GameObject obj in objectsToActivate)
                 StartCoroutine(Grow(obj));
