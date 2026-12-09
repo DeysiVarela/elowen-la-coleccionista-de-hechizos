@@ -115,10 +115,29 @@ public class Zona3PurificacionController : MonoBehaviour
         ActualizarIntensidadBarrera();
         Debug.Log("Cristal de Corrupción purificado. Cristales restantes: " + cristalesRestantes);
 
-        if (cristalesRestantes == 0)
+        VerificarCondicionPurificacion();
+    }
+
+    public void NotificarParcaDerrotada()
+    {
+        if (purificada) return;
+        ActualizarConteoCristales();
+        Debug.Log("La Parca Sombría ha sido derrotada. Cristales restantes: " + cristalesRestantes);
+        VerificarCondicionPurificacion();
+    }
+
+    private void VerificarCondicionPurificacion()
+    {
+        if (purificada || cristalesRestantes > 0) return;
+
+        EnemigoParcaIA parca = FindFirstObjectByType<EnemigoParcaIA>();
+        if (parca != null && !parca.EstaMuerto)
         {
-            PurificarZona3();
+            Debug.Log("Todos los cristales cayeron, pero la barrera de llamas no se abrirá hasta derrotar a La Parca Sombría.");
+            return;
         }
+
+        PurificarZona3();
     }
 
     public void PurificarZona3()
@@ -360,6 +379,12 @@ public class Zona3PurificacionController : MonoBehaviour
         }
 
         if (jugador == null || hechizosJugador == null || !hechizosJugador.Has(SpellType.Light))
+        {
+            return;
+        }
+
+        // Solo el Hechizo de Luz activo en el báculo (tecla 5) puede derrumbar los Cristales/Torres.
+        if (hechizosJugador.activeSpell != SpellType.Light)
         {
             return;
         }

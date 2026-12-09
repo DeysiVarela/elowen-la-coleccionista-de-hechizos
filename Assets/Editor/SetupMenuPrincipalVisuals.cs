@@ -8,6 +8,7 @@ public static class SetupMenuPrincipalVisuals
 {
     private const string RutaEscenaMenu = "Assets/Scenes/MenuPrincipal.unity";
     private const string RutaImagenFondo = "Assets/Art/UI/Fondo_Menu_Elowen.jpg";
+    private const string RutaMusicaMenu = "Assets/Audio/Musica_Menu_Principal.mp3";
 
     [MenuItem("Elowen/Configurar Menú Principal")]
     private static void ConfigurarMenuPrincipal()
@@ -44,6 +45,10 @@ public static class SetupMenuPrincipalVisuals
             return;
         }
 
+        // 1b. Importa la música exclusiva del Menú Principal.
+        AssetDatabase.ImportAsset(RutaMusicaMenu, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+        AudioClip musicaMenu = AssetDatabase.LoadAssetAtPath<AudioClip>(RutaMusicaMenu);
+
         // 2. Abre MenuPrincipal.unity si no es la escena activa.
         Scene escena = SceneManager.GetActiveScene();
         if (!escena.IsValid() || escena.name != "MenuPrincipal")
@@ -71,8 +76,13 @@ public static class SetupMenuPrincipalVisuals
             return;
         }
 
-        Undo.RecordObject(manager, "Asignar ilustración de fondo al Menú Principal");
+        Undo.RecordObject(manager, "Asignar ilustración de fondo y música al Menú Principal");
         manager.imagenFondoMenu = texFondo;
+        if (musicaMenu != null)
+        {
+            manager.menuAmbient = musicaMenu;
+            manager.usarTemaMusicalProcedural = false;
+        }
         EditorUtility.SetDirty(manager);
 
         EditorSceneManager.MarkSceneDirty(escena);
@@ -82,6 +92,6 @@ public static class SetupMenuPrincipalVisuals
             throw new InvalidOperationException("Unity no pudo guardar MenuPrincipal.unity.");
         }
 
-        Debug.Log("Menú Principal configurado con Fondo_Menu_Elowen.jpg y UI renovada. Dale Play para verlo.");
+        Debug.Log("Menú Principal configurado con Fondo_Menu_Elowen.jpg y Musica_Menu_Principal.mp3. Dale Play para probarlo.");
     }
 }

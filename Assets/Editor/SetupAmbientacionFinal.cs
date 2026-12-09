@@ -960,6 +960,7 @@ public static class SetupAmbientacionFinal
                 || actual.GetComponent<TorrePortal>() != null
                 || actual.GetComponent<KillZone>() != null
                 || actual.GetComponent<FallRespawn>() != null
+                || actual.GetComponent<EnemigoCombateBase>() != null
                 || actual.GetComponent<GuardianBibliotecaNPC>() != null
                 || actual.GetComponent<LibroFlotanteAnim>() != null
                 || actual.GetComponent<HechizoLuzVisual>() != null

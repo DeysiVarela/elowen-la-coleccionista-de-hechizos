@@ -5,15 +5,21 @@ public class SpellAudioController : MonoBehaviour
     public static SpellAudioController Instance { get; private set; }
 
     [Header("Clips opcionales (si se dejan vacíos se generan proceduralmente)")]
+    [SerializeField] private AudioClip clipFuegoOpcional;
+    [SerializeField] private AudioClip clipVientoOpcional;
     [SerializeField] private AudioClip clipHieloOpcional;
     [SerializeField] private AudioClip clipPlantasOpcional;
     [SerializeField] private AudioClip clipLuzOpcional;
 
     [Header("Configuración de reproducción")]
-    [SerializeField] [Range(0f, 1f)] private float volumen = 0.85f;
-    [SerializeField] [Range(0f, 0.2f)] private float variacionPitch = 0.06f;
+    [SerializeField] [Range(0f, 1f)] private float volumen = 0.48f;
+    [SerializeField] [Range(0f, 0.2f)] private float variacionPitch = 0.05f;
+    [SerializeField] private float intervaloMinimoEntreSonidos = 0.14f;
 
     private AudioSource fuenteAudio;
+    private float ultimoTiempoReproduccion = -10f;
+    private AudioClip clipFuegoProcedural;
+    private AudioClip clipVientoProcedural;
     private AudioClip clipHieloProcedural;
     private AudioClip clipPlantasProcedural;
     private AudioClip clipLuzProcedural;
@@ -54,6 +60,12 @@ public class SpellAudioController : MonoBehaviour
         {
             switch (tipo)
             {
+                case SpellType.Fire:
+                    clip = clipFuegoOpcional != null ? clipFuegoOpcional : clipFuegoProcedural;
+                    break;
+                case SpellType.Wind:
+                    clip = clipVientoOpcional != null ? clipVientoOpcional : clipVientoProcedural;
+                    break;
                 case SpellType.Ice:
                     clip = clipHieloOpcional != null ? clipHieloOpcional : clipHieloProcedural;
                     break;
@@ -74,6 +86,13 @@ public class SpellAudioController : MonoBehaviour
             return;
         }
 
+        // Evita sonidos duplicados cuando dos scripts reaccionan al mismo clic en el mismo frame.
+        if (Time.unscaledTime - ultimoTiempoReproduccion < intervaloMinimoEntreSonidos)
+        {
+            return;
+        }
+
+        ultimoTiempoReproduccion = Time.unscaledTime;
         fuenteAudio.pitch = 1f + Random.Range(-variacionPitch, variacionPitch);
         fuenteAudio.PlayOneShot(clip, volumen);
     }
@@ -95,6 +114,16 @@ public class SpellAudioController : MonoBehaviour
 
     private void InicializarClipsProcedurales()
     {
+        if (clipFuegoProcedural == null)
+        {
+            clipFuegoProcedural = GenerarClipFuego();
+        }
+
+        if (clipVientoProcedural == null)
+        {
+            clipVientoProcedural = GenerarClipViento();
+        }
+
         if (clipHieloProcedural == null)
         {
             clipHieloProcedural = GenerarClipHielo();
@@ -109,6 +138,81 @@ public class SpellAudioController : MonoBehaviour
         {
             clipLuzProcedural = GenerarClipLuz();
         }
+    }
+
+    // Rugido / llamarada grave con crepitación para el Hechizo de Fuego.
+    private static AudioClip GenerarClipFuego()
+    {
+        float duracion = 0.72f;
+        int totalMuestras = Mathf.RoundToInt(SampleRate * duracion);
+        float[] datos = new float[totalMuestras];
+        System.Random rng = new System.Random(404);
+
+        float lpGrave = 0f;
+        float prevRaw = 0f;
+        for (int i = 0; i < totalMuestras; i++)
+        {
+            float t = (float)i / SampleRate;
+            float ataque = Mathf.Min(1f, t / 0.03f);
+            float env = ataque * Mathf.Exp(-t * 4.0f);
+
+            float raw = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lpGrave += 0.08f * (raw - lpGrave);
+            float rugido = lpGrave * 2.6f;
+
+            // Golpe grave de ignición (115Hz -> 48Hz)
+            float freqBoom = Mathf.Lerp(115f, 48f, Mathf.Clamp01(t / 0.25f));
+            float boom = Mathf.Sin(2f * Mathf.PI * freqBoom * t) * Mathf.Exp(-t * 8.5f) * 0.45f;
+
+            // Crepitación de chispas ígneas
+            float hp = raw - prevRaw * 0.9f;
+            prevRaw = raw;
+            float chispa = (rng.NextDouble() > 0.985) ? hp * 1.4f : hp * 0.08f;
+
+            datos[i] = Mathf.Clamp((rugido * env + boom + chispa * env * 0.6f) * 0.85f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("SFX_Hechizo_Fuego_Proc", totalMuestras, 1, SampleRate, false);
+        clip.SetData(datos, 0);
+        return clip;
+    }
+
+    // Silbido de ráfaga de aire filtrado para el Hechizo de Viento.
+    private static AudioClip GenerarClipViento()
+    {
+        float duracion = 0.65f;
+        int totalMuestras = Mathf.RoundToInt(SampleRate * duracion);
+        float[] datos = new float[totalMuestras];
+        System.Random rng = new System.Random(505);
+
+        float lp1 = 0f;
+        float lp2 = 0f;
+        float faseSilbido = 0f;
+
+        for (int i = 0; i < totalMuestras; i++)
+        {
+            float t = (float)i / SampleRate;
+            float norm = t / duracion;
+            float env = Mathf.Sin(norm * Mathf.PI) * Mathf.Exp(-t * 1.8f);
+
+            float raw = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp1 += 0.26f * (raw - lp1);
+            lp2 += 0.05f * (lp1 - lp2);
+            float rafaga = (lp1 - lp2) * 2.8f;
+
+            // Silbido aerodinámico ascendente y descendente (380Hz -> 780Hz -> 320Hz)
+            float freq = norm < 0.35f
+                ? Mathf.Lerp(380f, 780f, norm / 0.35f)
+                : Mathf.Lerp(780f, 320f, (norm - 0.35f) / 0.65f);
+            faseSilbido += 2f * Mathf.PI * freq / SampleRate;
+            float silbido = Mathf.Sin(faseSilbido) * 0.22f * env;
+
+            datos[i] = Mathf.Clamp((rafaga * env * 0.65f + silbido) * 0.9f, -1f, 1f);
+        }
+
+        AudioClip clip = AudioClip.Create("SFX_Hechizo_Viento_Proc", totalMuestras, 1, SampleRate, false);
+        clip.SetData(datos, 0);
+        return clip;
     }
 
     // Destello cristalino agudo para el Hechizo de Hielo.

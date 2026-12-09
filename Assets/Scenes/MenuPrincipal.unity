@@ -1219,8 +1219,8 @@ MonoBehaviour:
   videoFondoOpcional: {fileID: 0}
   animarZoomFondo: 1
   mostrarParticulasUI: 1
-  usarTemaMusicalProcedural: 1
-  menuAmbient: {fileID: 8300000, guid: 31d85ffb9e561a7419b2f10ca558ab1e, type: 3}
+  usarTemaMusicalProcedural: 0
+  menuAmbient: {fileID: 8300000, guid: d0cc4ca0df7abd54286e19c0a6cb65b0, type: 3}
   ambientVolume: 0.18
   volumenSfxUI: 0.55
   materialSueloDiorama: {fileID: 2100000, guid: 0e647d553c2e76a4fb459bacf2faea02, type: 2}

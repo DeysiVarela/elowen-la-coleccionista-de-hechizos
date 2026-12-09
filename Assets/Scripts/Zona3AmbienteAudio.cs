@@ -5,13 +5,17 @@ public class Zona3AmbienteAudio : MonoBehaviour
 {
     [Header("Audio ambiente oscuro (opcional: se genera proceduralmente si está vacío)")]
     [SerializeField] private AudioClip clipAmbienteOpcional;
-    [SerializeField] [Range(0f, 1f)] private float volumenMaximo = 0.36f;
+    [SerializeField] [Range(0f, 1f)] private float volumenMaximo = 0.22f;
     [SerializeField] private float duracionFade = 1.5f;
 
     private AudioSource fuenteAudio;
     private AudioClip clipProcedural;
     private float volumenObjetivo;
     private bool jugadorDentro;
+
+    // Atenúa suavemente cualquier otra música en bucle mientras Elowen está en la Zona 3 oscura.
+    private AudioSource[] otrasMusicas;
+    private float[] volumenesOriginales;
 
     private const int SampleRate = 44100;
 
@@ -66,12 +70,44 @@ public class Zona3AmbienteAudio : MonoBehaviour
         volumenObjetivo = 0f;
     }
 
+    private void Start()
+    {
+        AudioSource[] todas = FindObjectsByType<AudioSource>(FindObjectsSortMode.None);
+        System.Collections.Generic.List<AudioSource> lista = new System.Collections.Generic.List<AudioSource>();
+        foreach (AudioSource a in todas)
+        {
+            if (a == null || a == fuenteAudio || !a.loop) continue;
+            lista.Add(a);
+        }
+        otrasMusicas = lista.ToArray();
+        volumenesOriginales = new float[otrasMusicas.Length];
+        for (int i = 0; i < otrasMusicas.Length; i++)
+        {
+            volumenesOriginales[i] = otrasMusicas[i].volume;
+        }
+    }
+
     private void Update()
     {
         if (fuenteAudio == null) return;
 
         float velocidadFade = volumenMaximo / Mathf.Max(0.05f, duracionFade);
         fuenteAudio.volume = Mathf.MoveTowards(fuenteAudio.volume, volumenObjetivo, velocidadFade * Time.deltaTime);
+
+        // Atenúa otras pistas en bucle al entrar en la Zona 3 oscura para que nunca suenen dos músicas chocando.
+        if (otrasMusicas != null)
+        {
+            float factorAtenuacion = jugadorDentro ? 0.15f : 1f;
+            for (int i = 0; i < otrasMusicas.Length; i++)
+            {
+                if (otrasMusicas[i] == null) continue;
+                float objetivoOtro = volumenesOriginales[i] * factorAtenuacion;
+                otrasMusicas[i].volume = Mathf.MoveTowards(
+                    otrasMusicas[i].volume,
+                    objetivoOtro,
+                    (volumenesOriginales[i] / Mathf.Max(0.05f, duracionFade)) * Time.deltaTime);
+            }
+        }
 
         if (!jugadorDentro && fuenteAudio.volume <= 0.001f && fuenteAudio.isPlaying)
         {

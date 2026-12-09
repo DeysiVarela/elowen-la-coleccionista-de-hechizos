@@ -19,12 +19,12 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private bool mostrarParticulasUI = true;
 
     [Header("Audio del menu")]
-    [Tooltip("Si está activo, reproduce un tema musical élfico exclusivo para el menú (distinto al del juego).")]
-    [SerializeField] private bool usarTemaMusicalProcedural = true;
-    [Tooltip("Opcional: si desactivas el tema procedural y asignas un AudioClip, sonará este en su lugar.")]
+    [Tooltip("Si está activo y no hay Menu Ambient asignado, reproduce un tema procedural.")]
+    public bool usarTemaMusicalProcedural = false;
+    [Tooltip("Música exclusiva del Menú Principal (se detiene al entrar al nivel).")]
     public AudioClip menuAmbient;
-    [SerializeField, Range(0f, 1f)] private float ambientVolume = 0.42f;
-    [SerializeField, Range(0f, 1f)] private float volumenSfxUI = 0.55f;
+    [SerializeField, Range(0f, 1f)] private float ambientVolume = 0.55f;
+    [SerializeField, Range(0f, 1f)] private float volumenSfxUI = 0.50f;
 
     [Header("Assets del diorama (respaldo si no hay imagen ni video)")]
     public Material materialSueloDiorama;
@@ -749,7 +749,11 @@ public class MenuManager : MonoBehaviour
         sfxClickProcedural = GenerarSfxClick();
 
         AudioClip clipMusica = null;
-        if (usarTemaMusicalProcedural || menuAmbient == null)
+        if (menuAmbient != null && !usarTemaMusicalProcedural)
+        {
+            clipMusica = menuAmbient;
+        }
+        else if (usarTemaMusicalProcedural || menuAmbient == null)
         {
             temaMenuProcedural = GenerarTemaElficoMenu();
             clipMusica = temaMenuProcedural;
