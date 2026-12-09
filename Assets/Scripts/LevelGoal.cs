@@ -6,6 +6,7 @@ public class LevelGoal : MonoBehaviour
     private const string MenuSceneName = "MenuPrincipal";
 
     public AudioClip victorySound;
+    public GameObject victoryLight;
     bool reached;
 
     void OnTriggerEnter(Collider other)
@@ -31,14 +32,19 @@ public class LevelGoal : MonoBehaviour
 
         if (victorySound != null)
             AudioSource.PlayClipAtPoint(victorySound, transform.position);
+
+        if (victoryLight != null)
+            victoryLight.SetActive(true);
+        else
+            Debug.LogWarning("Asigna la luz dorada del Grimorio en el componente LevelGoal.", this);
     }
 
     void OnGUI()
     {
         if (!reached) return;
 
-        float panelWidth = Mathf.Min(440f, Mathf.Max(280f, Screen.width - 32f));
-        float panelHeight = 280f;
+        float panelWidth = Mathf.Min(560f, Mathf.Max(280f, Screen.width - 32f));
+        float panelHeight = 340f;
         Rect panel = new Rect(
             (Screen.width - panelWidth) / 2f,
             (Screen.height - panelHeight) / 2f,
@@ -57,25 +63,26 @@ public class LevelGoal : MonoBehaviour
         titleStyle.normal.textColor = Color.white;
 
         GUIStyle messageStyle = new GUIStyle(GUI.skin.label);
-        messageStyle.fontSize = 20;
+        messageStyle.fontSize = 18;
         messageStyle.alignment = TextAnchor.MiddleCenter;
+        messageStyle.wordWrap = true;
         messageStyle.normal.textColor = Color.white;
 
         GUI.Label(
             new Rect(panel.x + 20f, panel.y + 24f, panel.width - 40f, 54f),
-            "¡Victoria!",
+            "¡El Grimorio es tuyo!",
             titleStyle);
         GUI.Label(
-            new Rect(panel.x + 20f, panel.y + 82f, panel.width - 40f, 40f),
-            "¡Zona completada!",
+            new Rect(panel.x + 20f, panel.y + 82f, panel.width - 40f, 94f),
+            "¡Has reclamado el Grimorio Antiguo! Nuevo poder desbloqueado: Guardiana del Bosque",
             messageStyle);
 
         float buttonWidth = panel.width - 64f;
         float buttonX = panel.x + 32f;
-        if (GUI.Button(new Rect(buttonX, panel.y + 142f, buttonWidth, 44f), "Reiniciar"))
+        if (GUI.Button(new Rect(buttonX, panel.y + 190f, buttonWidth, 44f), "Reiniciar"))
             Reiniciar();
 
-        if (GUI.Button(new Rect(buttonX, panel.y + 202f, buttonWidth, 44f), "Menú"))
+        if (GUI.Button(new Rect(buttonX, panel.y + 250f, buttonWidth, 44f), "Menú"))
             IrAlMenu();
     }
 
