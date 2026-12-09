@@ -1179,7 +1179,7 @@ RectTransform:
   m_GameObject: {fileID: 1626578019}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1571455810}
@@ -1215,8 +1215,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e48ce951e6c4d2ba918d85473653e71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuManager
+  imagenFondoMenu: {fileID: 2800000, guid: e8343ae53eb23624294e4d947c53503b, type: 3}
+  videoFondoOpcional: {fileID: 0}
+  animarZoomFondo: 1
+  mostrarParticulasUI: 1
+  usarTemaMusicalProcedural: 1
   menuAmbient: {fileID: 8300000, guid: 31d85ffb9e561a7419b2f10ca558ab1e, type: 3}
   ambientVolume: 0.18
+  volumenSfxUI: 0.55
   materialSueloDiorama: {fileID: 2100000, guid: 0e647d553c2e76a4fb459bacf2faea02, type: 2}
   texturaSueloDiorama: {fileID: 2800000, guid: b72bc981c78e3e343b30d43f6834a8f7, type: 3}
   arbolAntiguoPrefab: {fileID: 100100000, guid: cc8d515f6ce2bd545a73429bebe04160, type: 3}
