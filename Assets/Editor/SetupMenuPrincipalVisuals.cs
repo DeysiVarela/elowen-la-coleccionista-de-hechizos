@@ -3,12 +3,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
 public static class SetupMenuPrincipalVisuals
 {
     private const string RutaEscenaMenu = "Assets/Scenes/MenuPrincipal.unity";
     private const string RutaImagenFondo = "Assets/Art/UI/Fondo_Menu_Elowen.jpg";
     private const string RutaMusicaMenu = "Assets/Audio/Musica_Menu_Principal.mp3";
+    private const string RutaVideoIntro = "Assets/Video/Intro_Elowen.mp4";
 
     [MenuItem("Elowen/Configurar Menú Principal")]
     private static void ConfigurarMenuPrincipal()
@@ -45,9 +47,12 @@ public static class SetupMenuPrincipalVisuals
             return;
         }
 
-        // 1b. Importa la música exclusiva del Menú Principal.
+        // 1b. Importa la música exclusiva del Menú Principal y el video de intro inicial.
         AssetDatabase.ImportAsset(RutaMusicaMenu, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
         AudioClip musicaMenu = AssetDatabase.LoadAssetAtPath<AudioClip>(RutaMusicaMenu);
+
+        AssetDatabase.ImportAsset(RutaVideoIntro, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+        VideoClip videoIntro = AssetDatabase.LoadAssetAtPath<VideoClip>(RutaVideoIntro);
 
         // 2. Abre MenuPrincipal.unity si no es la escena activa.
         Scene escena = SceneManager.GetActiveScene();
@@ -76,8 +81,12 @@ public static class SetupMenuPrincipalVisuals
             return;
         }
 
-        Undo.RecordObject(manager, "Asignar ilustración de fondo y música al Menú Principal");
+        Undo.RecordObject(manager, "Asignar video intro, ilustración de fondo y música al Menú Principal");
         manager.imagenFondoMenu = texFondo;
+        if (videoIntro != null)
+        {
+            manager.videoIntroInicial = videoIntro;
+        }
         if (musicaMenu != null)
         {
             manager.menuAmbient = musicaMenu;
@@ -92,6 +101,6 @@ public static class SetupMenuPrincipalVisuals
             throw new InvalidOperationException("Unity no pudo guardar MenuPrincipal.unity.");
         }
 
-        Debug.Log("Menú Principal configurado con Fondo_Menu_Elowen.jpg y Musica_Menu_Principal.mp3. Dale Play para probarlo.");
+        Debug.Log("Menú Principal configurado con Intro_Elowen.mp4 (video inicial), Fondo_Menu_Elowen.jpg y Musica_Menu_Principal.mp3. Dale Play para verlo.");
     }
 }

@@ -1215,6 +1215,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e48ce951e6c4d2ba918d85473653e71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuManager
+  videoIntroInicial: {fileID: 32900000, guid: 9f931531f8b379647a8babda00db7318, type: 3}
+  permitirSaltarIntro: 1
+  duracionFadeSalidaIntro: 0.75
   imagenFondoMenu: {fileID: 2800000, guid: e8343ae53eb23624294e4d947c53503b, type: 3}
   videoFondoOpcional: {fileID: 0}
   animarZoomFondo: 1

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,6 +11,12 @@ using UnityEngine.Video;
 
 public class MenuManager : MonoBehaviour
 {
+    [Header("Video de intro inicial (antes del menu)")]
+    [Tooltip("Video que se reproduce a pantalla completa antes de mostrar el Menú Principal.")]
+    public VideoClip videoIntroInicial;
+    [SerializeField] private bool permitirSaltarIntro = true;
+    [SerializeField] private float duracionFadeSalidaIntro = 0.75f;
+
     [Header("Fondo visual del menu")]
     [Tooltip("Ilustración principal del menú (pantalla completa con animación suave).")]
     public Texture2D imagenFondoMenu;
@@ -81,6 +88,16 @@ public class MenuManager : MonoBehaviour
     private AudioClip sfxHoverProcedural;
     private AudioClip sfxClickProcedural;
 
+    // Estado del video de intro inicial antes del menú
+    private GameObject overlayIntroVideo;
+    private CanvasGroup canvasGroupIntroVideo;
+    private VideoPlayer videoIntroPlayer;
+    private AudioSource fuenteAudioIntroVideo;
+    private RenderTexture introRenderTexture;
+    private bool reproduciendoIntroVideo;
+    private bool cerrandoIntroVideo;
+    private float tiempoInicioIntroVideo;
+
     private TMP_Text titleText;
     private TMP_Text subtitleText;
     private Button playButton;
@@ -119,8 +136,16 @@ public class MenuManager : MonoBehaviour
         ConfigurarCanvasScaler();
         CrearFondoVisual();
         PrepararMenuPrincipal();
-        IniciarAudioAmbiental();
         CrearPanelHistoria();
+
+        if (videoIntroInicial != null)
+        {
+            IniciarVideoIntroAntesDelMenu();
+        }
+        else
+        {
+            IniciarAudioAmbiental();
+        }
     }
 
     private void Start()
@@ -138,6 +163,12 @@ public class MenuManager : MonoBehaviour
 
     private void Update()
     {
+        if (reproduciendoIntroVideo)
+        {
+            VerificarSaltarIntroVideo();
+            return;
+        }
+
         AnimarFondoKenBurns();
         AnimarParticulasUI();
     }
@@ -156,6 +187,164 @@ public class MenuManager : MonoBehaviour
             videoRenderTexture.Release();
             Destroy(videoRenderTexture);
         }
+        if (introRenderTexture != null)
+        {
+            introRenderTexture.Release();
+            Destroy(introRenderTexture);
+        }
+    }
+
+    private void IniciarVideoIntroAntesDelMenu()
+    {
+        reproduciendoIntroVideo = true;
+        cerrandoIntroVideo = false;
+        tiempoInicioIntroVideo = Time.unscaledTime;
+
+        if (contenedorMenuPrincipal != null)
+            contenedorMenuPrincipal.SetActive(false);
+
+        overlayIntroVideo = new GameObject("Overlay_VideoIntro", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+        overlayIntroVideo.transform.SetParent(menuCanvas.transform, false);
+        overlayIntroVideo.transform.SetAsLastSibling();
+
+        RectTransform ovRect = overlayIntroVideo.GetComponent<RectTransform>();
+        ovRect.anchorMin = Vector2.zero;
+        ovRect.anchorMax = Vector2.one;
+        ovRect.offsetMin = Vector2.zero;
+        ovRect.offsetMax = Vector2.zero;
+
+        Image fondoNegro = overlayIntroVideo.GetComponent<Image>();
+        fondoNegro.color = Color.black;
+        fondoNegro.raycastTarget = true;
+
+        canvasGroupIntroVideo = overlayIntroVideo.GetComponent<CanvasGroup>();
+        canvasGroupIntroVideo.alpha = 1f;
+        canvasGroupIntroVideo.blocksRaycasts = true;
+
+        // RawImage a pantalla completa conservando proporción del video
+        GameObject vidObj = new GameObject("VideoIntro_RawImage", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+        vidObj.transform.SetParent(overlayIntroVideo.transform, false);
+        RectTransform vidRect = vidObj.GetComponent<RectTransform>();
+        vidRect.anchorMin = Vector2.zero;
+        vidRect.anchorMax = Vector2.one;
+        vidRect.offsetMin = Vector2.zero;
+        vidRect.offsetMax = Vector2.zero;
+
+        int anchoVid = videoIntroInicial.width > 0 ? (int)videoIntroInicial.width : 1920;
+        int altoVid = videoIntroInicial.height > 0 ? (int)videoIntroInicial.height : 1080;
+        introRenderTexture = new RenderTexture(anchoVid, altoVid, 0);
+
+        RawImage rawVid = vidObj.GetComponent<RawImage>();
+        rawVid.texture = introRenderTexture;
+        rawVid.color = Color.white;
+        rawVid.raycastTarget = false;
+
+        AspectRatioFitter fitter = vidObj.GetComponent<AspectRatioFitter>();
+        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        fitter.aspectRatio = altoVid > 0 ? (float)anchoVid / altoVid : (16f / 9f);
+
+        fuenteAudioIntroVideo = overlayIntroVideo.AddComponent<AudioSource>();
+        fuenteAudioIntroVideo.playOnAwake = false;
+        fuenteAudioIntroVideo.loop = false;
+        fuenteAudioIntroVideo.spatialBlend = 0f;
+        fuenteAudioIntroVideo.volume = 0.85f;
+
+        videoIntroPlayer = overlayIntroVideo.AddComponent<VideoPlayer>();
+        videoIntroPlayer.playOnAwake = false;
+        videoIntroPlayer.isLooping = false;
+        videoIntroPlayer.clip = videoIntroInicial;
+        videoIntroPlayer.renderMode = VideoRenderMode.RenderTexture;
+        videoIntroPlayer.targetTexture = introRenderTexture;
+        videoIntroPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        videoIntroPlayer.EnableAudioTrack(0, true);
+        videoIntroPlayer.SetTargetAudioSource(0, fuenteAudioIntroVideo);
+        videoIntroPlayer.loopPointReached += AlTerminarVideoIntro;
+        videoIntroPlayer.Play();
+
+        if (permitirSaltarIntro)
+        {
+            TMP_Text avisoSaltar = CrearTexto(
+                "AvisoSaltarIntroVideo",
+                overlayIntroVideo.transform,
+                new Vector2(1f, 0f),
+                new Vector2(-240f, 44f),
+                new Vector2(440f, 46f),
+                20f,
+                false);
+            avisoSaltar.text = "Presiona Espacio o Clic para saltar";
+            avisoSaltar.alignment = TextAlignmentOptions.Right;
+            avisoSaltar.color = new Color(0.95f, 0.90f, 0.72f, 0.78f);
+        }
+    }
+
+    private void VerificarSaltarIntroVideo()
+    {
+        if (!permitirSaltarIntro || cerrandoIntroVideo) return;
+        if (Time.unscaledTime - tiempoInicioIntroVideo < 0.35f) return;
+
+        bool saltar = false;
+        Keyboard kb = Keyboard.current;
+        if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame))
+        {
+            saltar = true;
+        }
+
+        Mouse mouse = Mouse.current;
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+        {
+            saltar = true;
+        }
+
+        if (saltar)
+        {
+            StartCoroutine(FinalizarVideoIntroSuave());
+        }
+    }
+
+    private void AlTerminarVideoIntro(VideoPlayer source)
+    {
+        if (!cerrandoIntroVideo)
+        {
+            StartCoroutine(FinalizarVideoIntroSuave());
+        }
+    }
+
+    private IEnumerator FinalizarVideoIntroSuave()
+    {
+        cerrandoIntroVideo = true;
+
+        // Revela el menú principal detrás del fade y arranca la música del menú suavemente.
+        if (contenedorMenuPrincipal != null)
+            contenedorMenuPrincipal.SetActive(true);
+
+        IniciarAudioAmbiental();
+
+        float dur = Mathf.Max(0.15f, duracionFadeSalidaIntro);
+        float volInicialVideo = fuenteAudioIntroVideo != null ? fuenteAudioIntroVideo.volume : 0f;
+        float t = 0f;
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            float pct = Mathf.Clamp01(t / dur);
+            if (canvasGroupIntroVideo != null) canvasGroupIntroVideo.alpha = 1f - pct;
+            if (fuenteAudioIntroVideo != null) fuenteAudioIntroVideo.volume = Mathf.Lerp(volInicialVideo, 0f, pct);
+            yield return null;
+        }
+
+        if (videoIntroPlayer != null)
+        {
+            videoIntroPlayer.loopPointReached -= AlTerminarVideoIntro;
+            videoIntroPlayer.Stop();
+        }
+
+        if (overlayIntroVideo != null)
+        {
+            Destroy(overlayIntroVideo);
+            overlayIntroVideo = null;
+        }
+
+        reproduciendoIntroVideo = false;
+        cerrandoIntroVideo = false;
     }
 
     public static void ReproducirSonidoHover()
